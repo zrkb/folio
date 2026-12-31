@@ -8,6 +8,13 @@
   A native notes app for macOS that keeps your notes on your Mac.
 </p>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
+    <img src="docs/screenshot-light.png" alt="Folio with a list of notes and a travel plan open, with a checklist and a table" width="800">
+  </picture>
+</p>
+
 ---
 
 ## Features
