@@ -246,6 +246,22 @@ struct TableEditingTests {
         #expect(place == nil && window.firstResponder === editor)
     }
 
+    @Test(arguments: ["Before\n", ""]) func theCellStaysOpenWhenItsTableMoves(intro: String) throws {
+        let table = "| A | B |\n|---|---|\n| 1 | 2 |"
+        let cell = try open(1, 1, body: intro + table)
+        let added = "| C | D |\n|---|---|\n| 5 | 6 |\n\n"
+        editor.update(title: "T", body: added + intro + table)
+        #expect(place == [1, 1] && editor.tables.activeEditor === cell)
+        type("3")
+        #expect(editor.noteBody == added + intro + "| A | B |\n|---|---|\n| 1 | 23 |")
+        editor.update(title: "T", body: intro + "| A | B |\n|---|---|\n| 0 | 0 |\n| 1 | 23 |")
+        #expect(place == [2, 1], "A row was added above it")
+        type("4")
+        #expect(editor.noteBody.hasSuffix("| 0 | 0 |\n| 1 | 234 |"))
+        editor.update(title: "T", body: added)
+        #expect(place == nil)
+    }
+
     @Test func theCellFollowsTheLookOfTheNote() throws {
         let cell = try open(1, 0)
         let height = cell.frame.height

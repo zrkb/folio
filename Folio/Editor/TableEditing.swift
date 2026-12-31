@@ -92,8 +92,11 @@ final class TableEditing: NSObject, NSTextViewDelegate {
         return position.column < row.cellCount ? (row.pipes[position.column] + 1)..<row.pipes[position.column + 1] : nil
     }
 
+    /// Where the cell being edited starts in the note.
+    var cellStart: Int? { position.flatMap(range)?.lowerBound }
+
     /// Offset of the `|` before the cell being edited, for the styler.
-    var editedPipe: Int? { host.isEditable ? position.flatMap(range).map { $0.lowerBound - 1 } : nil }
+    var editedPipe: Int? { host.isEditable ? cellStart.map { $0 - 1 } : nil }
 
     // MARK: Editing a cell
 
@@ -230,7 +233,20 @@ final class TableEditing: NSObject, NSTextViewDelegate {
     // MARK: Changes from outside
 
     /// The text of the note was replaced, for example by an undo.
-    func noteDidChange() {
+    /// - Parameter cellStart: Where the cell being edited starts now.
+    func noteDidChange(cellStart: Int?) {
+        if let cellStart, let former = position {
+            guard let current = position(atCharacter: cellStart) else {
+                close()
+                return
+            }
+            if current != former {
+                position = current
+                // The text was styled before the cell was found again.
+                restyle(former.firstLine)
+                restyle(current.firstLine)
+            }
+        }
         guard let position else { return }
         guard let range = range(of: position) else {
             close()

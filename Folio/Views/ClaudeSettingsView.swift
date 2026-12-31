@@ -29,19 +29,18 @@ struct ClaudeSettingsView: View {
                     ForEach(NoteAccess.allCases) { Text($0.label).tag($0) }
                 }
                 if access != .off {
+                    ForEach(AgentApp.allCases.filter { $0.isPresent() }) { AgentAppRow(app: $0) }
                     LabeledContent("Claude Code") {
                         CopyButton(title: "Copy Command") { NoteAccess.terminalCommand() }
                     }
-                    LabeledContent("Claude Desktop") {
-                        CopyButton(title: "Copy Configuration") { NoteAccess.desktopConfiguration() }
-                    }
                 }
             } header: {
-                Text("Folio in Claude Code and Claude Desktop")
+                Text("Folio in Claude, ChatGPT and other apps")
             } footer: {
                 Text("""
-                    Lets them search and read your notes, passwords in them included. What they read is sent to Claude. Notes \
-                    tagged #\(NoteAccess.privateTag) or in the trash stay hidden. Nothing can be deleted or replaced this way.
+                    Lets the apps you connect search and read your notes, passwords in them included. What they read is sent to \
+                    Anthropic or OpenAI. Notes tagged #\(NoteAccess.privateTag) or in the trash stay hidden. No note can be \
+                    deleted this way, and ⌘Z takes back what they change. Restart them after you change the access.
                     """)
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -50,6 +49,41 @@ struct ClaudeSettingsView: View {
         }
         .formStyle(.grouped)
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Connects an app to the notes, or disconnects it.
+private struct AgentAppRow: View {
+    let app: AgentApp
+    @State private var isConnected = false
+    @State private var status: String?
+
+    var body: some View {
+        LabeledContent {
+            Button(isConnected ? "Disconnect" : "Connect", action: toggle)
+        } label: {
+            Text(app.name)
+            if let status { Text(status) }
+        }
+        .onAppear { attempt { status = try refresh() ? "Connected" : nil } }
+    }
+
+    private func toggle() {
+        attempt {
+            try app.setConnected(!isConnected)
+            try refresh()
+            status = "Restart it to finish."
+        }
+    }
+
+    @discardableResult
+    private func refresh() throws -> Bool {
+        isConnected = try app.isConnected()
+        return isConnected
+    }
+
+    private func attempt(_ work: () throws -> Void) {
+        do { try work() } catch { status = error.localizedDescription }
     }
 }
 

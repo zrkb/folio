@@ -22,6 +22,8 @@ final class LibraryModel {
     private static let recentNotebooksKey = "recentNotebooks"
     static let opensInReadingViewKey = "opensInReadingView"
     private static let saveDelay = Duration.milliseconds(400)
+    /// Seconds without typing after which the person is probably done.
+    private static let typingPause = 3.0
     /// How many notes Back can return to.
     private static let visitLimit = 100
     /// Each step may hold a copy of a note, and the app can stay open for weeks.
@@ -104,9 +106,7 @@ final class LibraryModel {
     }
 
     @ObservationIgnored private var hasUnsavedChanges = false
-    /// Body of the open note as the app last read or wrote it, to notice what another process adds to it.
-    @ObservationIgnored private var storedBody: String?
-    @ObservationIgnored private var outsideChanges: Task<Void, Never>?
+    @ObservationIgnored private var lastTyped: Date?
     @ObservationIgnored private var untouchedNote: UntouchedNote?
     /// Whether the last step of the history is typing that the next keystroke can join.
     @ObservationIgnored private var isTypingStepOpen = false
@@ -125,12 +125,7 @@ final class LibraryModel {
         backUpIfNeeded()
         let last = defaults.string(forKey: Self.lastNoteKey)
         selectedNoteIDs = (notes.first { $0.id == last } ?? notes.first).map { [$0.id] } ?? []
-        outsideChanges = Task { [weak self] in
-            for await _ in LibraryBroadcast.changes(of: location) { self?.libraryDidChangeOutside() }
-        }
     }
-
-    isolated deinit { outsideChanges?.cancel() }
 
     var isLibraryEmpty: Bool { counts.allNotes == 0 && counts.trash == 0 }
     var isSearching: Bool { NoteDatabase.matchExpression(for: searchText) != nil }
@@ -172,13 +167,18 @@ final class LibraryModel {
 
     /// Opens a note wherever it is, with the caret in it.
     func open(_ id: String) {
+        if reveal(id) { noteAwaitingFocus = id }
+    }
+
+    /// Shows a note wherever it is, and leaves the keyboard where it was.
+    func reveal(_ id: String) -> Bool {
         if !notes.contains(where: { $0.id == id }) {
             searchText = ""
             sidebarSelection = .allNotes
         }
-        guard notes.contains(where: { $0.id == id }) else { return }
+        guard notes.contains(where: { $0.id == id }) else { return false }
         selectedNoteIDs = [id]
-        noteAwaitingFocus = id
+        return true
     }
 
     func selectNote(offsetBy step: Int) {
@@ -249,7 +249,6 @@ final class LibraryModel {
         }
         attempt {
             currentNote = selectedNoteIDs.count == 1 ? try selectedNoteIDs.first.flatMap(database.note) : nil
-            storedBody = currentNote?.body
         }
         if let id = currentNote?.id { defaults.set(id, forKey: Self.lastNoteKey) }
         if previous?.id != currentNote?.id, defaults.bool(forKey: Self.opensInReadingViewKey) { isReading = true }
@@ -282,6 +281,7 @@ final class LibraryModel {
                 place: place, selection: edit.selection))
         }
         isTypingStepOpen = edit.isTyping
+        if edit.isTyping { lastTyped = .now }
         restoredEdit = nil
         currentNote?.title = title
         currentNote?.body = body
@@ -319,38 +319,50 @@ final class LibraryModel {
     /// Writes pending changes. Called after a pause in typing, when switching notes and when quitting.
     func saveNow() {
         saveTask?.cancel()
-        guard hasUnsavedChanges else { return }
-        adoptAddedText()
-        guard let note = currentNote else { return }
+        guard hasUnsavedChanges, let note = currentNote else { return }
         attempt {
             try database.saveContent(id: note.id, title: note.title, body: note.body, updatedAt: note.updatedAt)
             hasUnsavedChanges = false
-            storedBody = note.body
         }
         reload(keeping: note.id)
     }
 
-    // MARK: Changes from other processes
+    // MARK: Changes from other apps
 
-    /// Shows what Claude Code or another app did to the library through `Folio --mcp`.
-    func libraryDidChangeOutside() {
-        if hasUnsavedChanges { saveNow() } else { adoptAddedText() }
-        reload(keeping: currentNote?.id)
+    /// Whether the person is in the middle of writing, so the note should stay on screen.
+    var isTyping: Bool { lastTyped.map { $0.timeIntervalSinceNow > -Self.typingPause } ?? false }
+
+    /// Makes what a call changes a step of its own in the history. The undo manager puts together what happens during one
+    /// event, but AppKit only ends an event when the window gets another one, and there may be none between two calls.
+    func asOwnStep<Result>(_ work: () throws -> Result) rethrows -> Result {
+        guard let undoManager, undoManager.groupsByEvent else { return try work() }
+        while undoManager.groupingLevel > 0 { undoManager.endUndoGrouping() }
+        undoManager.groupsByEvent = false
+        defer { undoManager.groupsByEvent = true }
+        return try work()
     }
 
-    /// Brings text that was added to the open note in the library, next to whatever was typed here since then.
-    private func adoptAddedText() {
-        guard let note = currentNote, let storedBody, let stored = attempt({ try database.note(id: note.id) }) ?? nil else { return }
-        let known = Array(storedBody.utf16), found = Array(stored.body.utf16)
-        guard found.count > known.count, found.starts(with: known) else { return }
-        if !isReverting {
-            record(HistoryStep(
-                change: .setContent(NoteContent(note)), name: "Added Text", noteIDs: [note.id], place: place,
-                selection: editor.selection?.range))
+    /// Replaces the title and text of any note. If it is the open one, the editor shows it in place.
+    func replaceContent(_ content: NoteContent, named name: String) -> Bool {
+        perform(.setContent(content), named: name, noteIDs: [content.id], from: place)
+    }
+
+    /// Gives a note another title, notebook or pin. One undo takes back all of it.
+    func update(_ note: Note, to changed: Note) -> Bool {
+        let name = "Change Note"
+        undoManager?.beginUndoGrouping()
+        defer {
+            undoManager?.setActionName(name)
+            undoManager?.endUndoGrouping()
         }
-        currentNote?.body += String(decoding: found[known.count...], as: UTF16.self)
-        currentNote?.updatedAt = max(note.updatedAt, stored.updatedAt)
-        self.storedBody = stored.body
+        if changed.title != note.title {
+            let content = NoteContent(id: note.id, title: changed.title, body: note.body, updatedAt: .now)
+            guard replaceContent(content, named: name) else { return false }
+        }
+        guard changed.notebookID != note.notebookID || changed.isPinned != note.isPinned else { return true }
+        let placement = NotePlacement(
+            id: note.id, notebookID: changed.notebookID, isPinned: changed.isPinned, trashedAt: note.trashedAt)
+        return perform(.setPlacements([placement]), named: name, noteIDs: [note.id], from: place)
     }
 
     // MARK: Notes
@@ -382,12 +394,16 @@ final class LibraryModel {
 
     /// Adds a note that is already written, and opens it.
     func createNote(title: String, body: String, notebookID: String?) {
-        let place = place
+        if let id = addNote(title: title, body: body, notebookID: notebookID) { open(id) }
+    }
+
+    /// Adds a note that is already written, without going to it.
+    func addNote(title: String, body: String, notebookID: String?) -> String? {
         let note = Note(
             id: NoteDatabase.makeID(), title: MarkdownTextView.singleLine(title), body: body, notebookID: notebookID,
             createdAt: .now, updatedAt: .now, isPinned: false)
-        perform(.insertNotes([StoredNote(note: note)]), named: "New Note", noteIDs: [note.id], from: place)
-        open(note.id)
+        let isAdded = perform(.insertNotes([StoredNote(note: note)]), named: "New Note", noteIDs: [note.id], from: place)
+        return isAdded ? note.id : nil
     }
 
     func setPinned(_ isPinned: Bool, ids: Set<String>) {
@@ -506,12 +522,17 @@ final class LibraryModel {
     private var isReverting: Bool { undoManager.map { $0.isUndoing || $0.isRedoing } ?? false }
 
     /// Makes a change, refreshes everything that may show it, and adds it to the history.
-    private func perform(_ change: LibraryChange, named name: String, noteIDs: Set<String> = [], from place: LibraryPlace) {
+    @discardableResult
+    private func perform(
+        _ change: LibraryChange, named name: String, noteIDs: Set<String> = [], from place: LibraryPlace
+    ) -> Bool {
         saveNow()
         let inverse = attempt { try database.apply(change) }
         refreshCurrentNote()
         reload()
-        if let inverse { record(HistoryStep(change: inverse, name: name, noteIDs: noteIDs, place: place)) }
+        guard let inverse else { return false }
+        record(HistoryStep(change: inverse, name: name, noteIDs: noteIDs, place: place))
+        return true
     }
 
     /// Adds a step to the undo history or, while undoing, to the redo history.
@@ -584,17 +605,20 @@ final class LibraryModel {
         guard !hasUnsavedChanges, let id = currentNote?.id else { return }
         attempt {
             currentNote = try database.note(id: id)
-            storedBody = currentNote?.body
         }
     }
 
     // MARK: Notebooks
 
     func createNotebook(named name: String) {
-        guard let name = Self.cleaned(name) else { return }
+        if let id = addNotebook(named: name) { sidebarSelection = .notebook(id) }
+    }
+
+    /// Adds a notebook without going to it.
+    func addNotebook(named name: String) -> String? {
+        guard let name = Self.cleaned(name) else { return nil }
         let notebook = StoredNotebook(id: NoteDatabase.makeID(), name: name, createdAt: .now, sourceID: nil, noteIDs: [])
-        perform(.insertNotebook(notebook), named: "New Notebook", from: place)
-        if notebookName(notebook.id) != nil { sidebarSelection = .notebook(notebook.id) }
+        return perform(.insertNotebook(notebook), named: "New Notebook", from: place) ? notebook.id : nil
     }
 
     func renameNotebook(_ id: String, to name: String) {

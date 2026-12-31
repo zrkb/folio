@@ -147,16 +147,19 @@ class MarkdownTextView: NSTextView, NSTextStorageDelegate {
     }
 
     /// Shows text that changed outside the editor, such as after an undo. Replaces only what is different, so the
-    /// note does not jump.
+    /// note does not jump, and the selection and the table cell being edited stay where they were.
     func update(title: String, body: String) {
         let document = Array(Self.document(title: title, body: body).utf16)
         let difference = TextDifference(from: units, to: document)
+        let selection = selectedRange()
+        let cellStart = tables.cellStart.map(difference.moved)
         textStorage?.replaceCharacters(
             in: NSRange(difference.removed), with: String(decoding: document[difference.inserted], as: UTF16.self))
         didChangeText()
-        setSelectedRange(NSRange(location: difference.inserted.upperBound, length: 0))
+        let start = difference.moved(selection.location)
+        setSelectedRange(NSRange(location: start, length: difference.moved(NSMaxRange(selection)) - start))
         typingRun = nil
-        tables.noteDidChange()
+        tables.noteDidChange(cellStart: cellStart)
     }
 
     func reveal(_ range: NSRange, selecting selection: NSRange) {

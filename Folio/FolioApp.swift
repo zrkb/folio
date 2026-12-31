@@ -28,6 +28,7 @@ struct FolioApp: App {
                 ContentView()
                     .environment(model)
                     .task {
+                        appDelegate.takeCalls()
                         if let path = UserDefaults.standard.string(forKey: Self.importArgument) {
                             await model.importEvernoteBackup(from: URL(filePath: path))
                         }
@@ -54,6 +55,14 @@ struct FolioApp: App {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var library: LibraryModel?
+    @MainActor private var listener: AppLinkListener?
+
+    /// Lets `Folio --mcp` reach the notes. Starts with the window, because undo belongs to it.
+    @MainActor func takeCalls() {
+        guard listener == nil, let library else { return }
+        let tools = NoteTools(location: library.location)
+        listener = AppLinkListener(location: library.location) { try tools.run($0, in: library) }
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         UserDefaults.standard.string(forKey: AppearancePreference.key).flatMap(AppearancePreference.init)?.apply()

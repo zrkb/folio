@@ -27,6 +27,9 @@ final class EditorProxy {
         return range.length > 0 ? (range, textView.text(in: range.location..<NSMaxRange(range))) : nil
     }
 
+    /// Whether a character is half typed, such as an accent that waits for its letter.
+    var isComposing: Bool { textView.map { ($0.tables.activeEditor ?? $0).hasMarkedText() } ?? false }
+
     /// The editor, if it has the keyboard focus.
     var focusedTextView: MarkdownTextView? { textView?.window?.firstResponder as? MarkdownTextView }
 

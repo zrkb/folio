@@ -17,4 +17,10 @@ struct TextDifference: Equatable {
         removed = prefix..<(old.count - suffix)
         inserted = prefix..<(new.count - suffix)
     }
+
+    /// Where a place between two characters of the old text is in the new one.
+    func moved(_ index: Int) -> Int {
+        if index <= removed.lowerBound { return index }
+        return index < removed.upperBound ? inserted.upperBound : index + inserted.count - removed.count
+    }
 }

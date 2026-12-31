@@ -231,6 +231,20 @@ struct MarkdownTextViewTests {
         #expect(editor.string == "\n")
     }
 
+    @Test func outsideChangesLeaveTheCaretInPlace() {
+        load("one two| three")
+        editor.update(title: "", body: "zero one two three")
+        #expect(marked == "zero one two| three")
+        editor.update(title: "", body: "zero one two three\n\nfour")
+        #expect(marked == "zero one two| three\n\nfour")
+        load("one|")
+        editor.update(title: "", body: "one\n\ntwo")
+        #expect(marked == "one|\n\ntwo", "What is added at the end goes after the caret")
+        load("a |b c| d")
+        editor.update(title: "New", body: "x a b c d")
+        #expect(marked == "x a |b c| d")
+    }
+
     /// Whether each reported edit starts a new step in the undo history.
     private var startsStep: [Bool] { recorder.edits.map { !$0.continuesTyping } }
 

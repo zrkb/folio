@@ -277,17 +277,6 @@ final class NoteDatabase {
         }
     }
 
-    /// Adds text at the end of a note. Everything before it stays exactly the same, which is how an app that has the note open
-    /// can tell what was added.
-    func append(_ text: String, toNote id: String) throws {
-        try connection.transaction {
-            guard let note = try note(id: id) else { throw Self.missingNote }
-            let missingBreaks = note.body.isEmpty ? 0 : max(0, 2 - note.body.reversed().prefix { $0 == "\n" }.count)
-            let body = note.body + String(repeating: "\n", count: missingBreaks) + text
-            try updateContent(id: id, title: note.title, body: body, updatedAt: .now)
-        }
-    }
-
     // MARK: Reversible changes
 
     /// Makes a change in one transaction and returns the change that reverses it.

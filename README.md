@@ -69,9 +69,24 @@ are also in the *Claude* menu and in the command list. ⇧⌘J puts the answer i
 - Only the note, or only the selected text, is sent, and only when you ask. Images and files are not.
 - Conversations are kept in memory until you quit.
 
-**Notes in Claude Code and Claude Desktop:** *Settings › Claude › Access to notes* is off at first. When it is on, they can
-search and read the notes through `Folio --mcp`, and add to them if you allow it. That page has the command to connect them.
-Notes tagged `#private`, or in the trash, stay hidden. Nothing can be deleted or replaced this way.
+## Folio in Claude, ChatGPT and other apps
+
+Folio speaks [MCP](https://modelcontextprotocol.io), so an agent can find, read, write and organize notes while you watch.
+It is off at first. In *Settings › Claude*, choose what they can do under *Access to notes*, and then connect them there:
+
+- **Claude** and **ChatGPT and Codex** have a *Connect* button. Restart them after it.
+- **Claude Code** has a command to copy.
+- Other apps can start `Folio.app/Contents/MacOS/Folio --mcp`.
+
+| Access | What they can do |
+| --- | --- |
+| Read notes | Search, read, list the notebooks, read the open note, and show a note in the window |
+| Read and add notes | Also create notes and notebooks, and add text at the end of a note |
+| Read, add and edit notes | Also change passages, rename, move and pin |
+
+- ⌘Z in Folio takes back what they did, one call at a time, until you quit. No note can be deleted this way.
+- Notes tagged `#private`, or in the trash, stay hidden.
+- Folio opens by itself, behind the other windows, when they change or show something.
 
 ## Settings
 
