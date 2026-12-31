@@ -126,7 +126,7 @@ private struct AppearanceSettings: View {
                 interfaceSize = Typography.defaultInterfaceSize
                 previewLines = ListOptions.defaultPreviewLines
                 showsThumbnails = true
-                LookSettings.shared.accent = .green
+                LookSettings.shared.accent = .standard
             }
             .disabled(isStandard)
         }
@@ -137,7 +137,7 @@ private struct AppearanceSettings: View {
 
     private var isStandard: Bool {
         theme == EditorTheme() && interfaceSize == Typography.defaultInterfaceSize && showsThumbnails
-            && previewLines == ListOptions.defaultPreviewLines && LookSettings.shared.accent == .green
+            && previewLines == ListOptions.defaultPreviewLines && LookSettings.shared.accent == .standard
     }
 
     private var interfaceSizeBinding: Binding<CGFloat> {
