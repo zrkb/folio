@@ -155,6 +155,17 @@ struct MarkdownTextViewTests {
         #expect(marked == "```\nnpm test now|\n```", "Code is literal")
     }
 
+    @Test func promptsAreOnlyLeftOutOutsideFolio() {
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        load("```\n|$ ls\n$ pwd|\n```")
+        #expect(editor.writeSelection(to: pasteboard, types: editor.writablePasteboardTypes))
+        #expect(pasteboard.string(forType: .string) == "ls\npwd")
+        load("```\n|\n```")
+        #expect(editor.readSelection(from: pasteboard))
+        #expect(marked == "```\n$ ls\n$ pwd|\n```", "Moving code around changes nothing")
+    }
+
     @Test func readingHidesAllSyntaxAndStillChecksTasks() throws {
         load("a **b|old**".replacingOccurrences(of: "|", with: ""))
         select(3)

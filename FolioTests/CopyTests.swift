@@ -24,6 +24,20 @@ struct CopyTests {
         #expect(copy("```swift\nlet a = 1\n```").markdown == "```swift\nlet a = 1\n```")
     }
 
+    @Test func commandsAreCopiedWithoutTheirPrompt() {
+        let command = copy("Run ¦`$ npm stop && rm -f /tmp/a.log`¦ now")
+        #expect(command.plain == "npm stop && rm -f /tmp/a.log")
+        #expect(command.markdown == "`$ npm stop && rm -f /tmp/a.log`")
+        #expect(command.codeWithPrompts == "$ npm stop && rm -f /tmp/a.log")
+        #expect(copy("```sh\n# Both\n$ cd a\n$ ls\n  $ b\n```").plain == "# Both\ncd a\nls\n  $ b")
+
+        #expect(copy("`echo $HOME $ x`").plain == "echo $HOME $ x", "Only at the start")
+        #expect(copy("`$HOME/bin`").plain == "$HOME/bin")
+        #expect(copy("`$HOME/bin`").codeWithPrompts == nil)
+        #expect(copy("`¦$ ¦ls`").plain == "$ ", "It was selected on purpose")
+        #expect(copy("$ 5 and `$ ls`").plain == "$ 5 and $ ls", "Text is not a command")
+    }
+
     @Test func formattingBecomesRichText() {
         let copied = copy("A **bold** and _italic_ [link](https://example.com) #tag \\* <u>x</u>")
         #expect(copied.plain == "A bold and italic link #tag * x")

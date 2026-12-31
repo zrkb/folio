@@ -537,8 +537,8 @@ class MarkdownTextView: NSTextView, NSTextStorageDelegate {
     private func copyCode(of block: NSRange) {
         guard let range = Range(block) else { return }
         let code = lines[lineIndex(at: range.lowerBound)...lineIndex(at: range.upperBound - 1)].filter { $0.kind == .code }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(code.map { text(in: $0.range) }.joined(separator: "\n"), forType: .string)
+        guard let first = code.first, let last = code.last else { return }
+        CopiedText(first.range.lowerBound..<last.range.upperBound, of: code[...], in: units).write(to: .general, asMarkdown: false)
         markdownLayout.copiedBlock = block.location
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(1.2))
@@ -1036,8 +1036,8 @@ class MarkdownTextView: NSTextView, NSTextStorageDelegate {
         switch type {
         case .folioMarkdown:
             // Code is literal, so what goes in it is the text without syntax.
-            let source: NSPasteboard.PasteboardType = currentLine?.kind == .code ? .string : type
-            guard let copied = pasteboard.string(forType: source) else { return false }
+            let sources: [NSPasteboard.PasteboardType] = currentLine?.kind == .code ? [.folioCode, .string] : [type]
+            guard let copied = sources.lazy.compactMap({ pasteboard.string(forType: $0) }).first else { return false }
             super.insertText(copied, replacementRange: selectedRange())
             return true
         case .fileURL:

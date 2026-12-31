@@ -51,7 +51,7 @@ Text colors and fonts have no Markdown equivalent and are not shown.
   goes to the row below, ⇧Return breaks a line, and Esc leaves the table. The *Table* menu has the rest.
 - **Reading view** (⌘R) shows the note without symbols or accidental edits.
 - **Copying** gives the text as you see it, without backticks or other symbols. Code blocks have a copy button, and
-  ⇧⌘C copies the Markdown.
+  ⇧⌘C copies the Markdown. Code copied on its own also loses the `$ ` that commands start with, ready for a terminal.
 - **Undo** (⌘Z) covers typing and everything done to notes and notebooks: trash, delete, move, pin, duplicate, rename.
 
 ## Exporting

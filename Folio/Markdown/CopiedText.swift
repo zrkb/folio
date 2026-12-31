@@ -5,6 +5,8 @@ struct CopiedText: Equatable {
     /// The selection as it is stored. Pasting it in Folio keeps the formatting.
     let markdown: String
     let plain: String
+    /// Code as it was before its shell prompts were left out of `plain`, for pasting it in code of Folio. Only if it had any.
+    let codeWithPrompts: String?
     /// Only if there is formatting worth keeping, so plain text takes the look of wherever it is pasted.
     let html: String?
 
@@ -13,9 +15,6 @@ struct CopiedText: Equatable {
         markdown = String(decoding: text[selection], as: UTF16.self)
 
         let plain = lines.count == 1 ? lines.first.map { Self.visibleText(of: $0, builder) } ?? "" : Self.plainText(of: lines, builder)
-        // Symbols selected on their own have no visible text, but the user did select something.
-        self.plain = plain.isEmpty ? markdown : plain
-
         let runs = lines.filter { $0.kind != .code }.flatMap { builder.runs(in: $0) }
         let hasStyles = runs.contains { !$0.style.subtracting(.tag).isEmpty || $0.link?.hasPrefix(AttachmentStore.pathPrefix) == false }
         let hasBlocks = lines.count > 1 && lines.contains {
@@ -25,6 +24,11 @@ struct CopiedText: Equatable {
             }
         }
         let isOnlyCode = lines.allSatisfy { $0.kind == .code || $0.kind == .fence } || runs.count == 1 && runs[0].style == .code
+        let command = isOnlyCode ? Self.withoutPrompts(plain) : plain
+        // Symbols selected on their own have no visible text, but the user did select something.
+        self.plain = plain.isEmpty ? markdown : command
+        codeWithPrompts = command == plain ? nil : plain
+
         if plain.isEmpty || isOnlyCode || !(hasStyles || hasBlocks) {
             html = nil
         } else if lines.count == 1 {
@@ -38,6 +42,11 @@ struct CopiedText: Equatable {
     init(markdown: String) {
         let units = Array(markdown.utf16)
         self.init(0..<units.count, of: MarkdownLineParser.parse(units)[...], in: units)
+    }
+
+    /// Code goes to a terminal, where the `$ ` that some commands are written with is an error.
+    private static func withoutPrompts(_ code: String) -> String {
+        code.replacing(/^\$ +(?=\S)/.anchorsMatchLineEndings(), with: "")
     }
 
     private static func plainText(of lines: ArraySlice<MarkdownLine>, _ builder: MarkdownBlockBuilder) -> String {
@@ -74,8 +83,11 @@ struct CopiedText: Equatable {
     }
 
     private func representations(asMarkdown: Bool) -> [(type: NSPasteboard.PasteboardType, text: String)] {
-        [(.folioMarkdown, markdown), (.string, asMarkdown ? markdown : plain)]
-            + (asMarkdown ? [] : html.map { [(.html, "<meta charset=\"utf-8\">" + $0)] } ?? [])
+        guard !asMarkdown else { return [(.folioMarkdown, markdown), (.string, markdown)] }
+        var result: [(type: NSPasteboard.PasteboardType, text: String)] = [(.folioMarkdown, markdown), (.string, plain)]
+        if let codeWithPrompts { result.append((.folioCode, codeWithPrompts)) }
+        if let html { result.append((.html, "<meta charset=\"utf-8\">" + html)) }
+        return result
     }
 
     func write(to pasteboard: NSPasteboard, asMarkdown: Bool) {
@@ -99,6 +111,7 @@ struct CopiedText: Equatable {
 
 extension NSPasteboard.PasteboardType {
     static let folioMarkdown = NSPasteboard.PasteboardType("la.felixaya.folio.markdown")
+    static let folioCode = NSPasteboard.PasteboardType("la.felixaya.folio.code")
 }
 
 /// What ⌘C puts on the pasteboard.
