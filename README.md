@@ -1,10 +1,26 @@
-# Folio
+<p align="center">
+  <img src="Folio/Assets.xcassets/AppIcon.appiconset/icon-256.png" alt="Folio icon" width="128" height="128">
+</p>
 
-Personal notes app for macOS: notebooks, tags, checklists, images, full-text search, and a Markdown editor
-that hides its syntax while you read. SwiftUI + AppKit, no third-party dependencies, no account. Nothing leaves the Mac,
-unless you let another app read your notes.
+<h1 align="center">Folio</h1>
 
-Requires macOS 26 and Xcode 26 or later.
+<p align="center">
+  A native notes app for macOS that keeps your notes on your Mac.
+</p>
+
+---
+
+## Features
+
+- Notebooks, tags, pins, checklists, tables, images and files.
+- A Markdown editor that hides its syntax while you read.
+- Full-text search, and every command one shortcut away (⇧⌘P).
+- Undo for typing and for everything done to notes and notebooks.
+- Import from Evernote. Export to PDF, Word, HTML, Markdown and plain text.
+- A built-in [MCP](https://modelcontextprotocol.io) server, so Claude or ChatGPT can work with your notes. Off until you allow it.
+- No account. Nothing leaves the Mac, unless you let another app read your notes.
+
+Written in Swift with SwiftUI and AppKit, without third-party dependencies. Requires macOS 26 and Xcode 26 or later.
 
 ## Run
 
