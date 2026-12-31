@@ -45,13 +45,6 @@ struct AppCommands: Commands {
             Divider()
             items(.moveToTrash)
         }
-        CommandMenu("Claude") {
-            items(.askClaude, .useClaudeAnswer)
-            Divider()
-            items(.summarize, .findTasks, .continueWriting)
-            Divider()
-            items(.improveWriting, .fixGrammar, .shorten, .translate)
-        }
         CommandMenu("Go") {
             items(.openQuickly, .commandPalette, .searchNotes)
             Divider()

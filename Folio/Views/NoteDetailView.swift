@@ -58,7 +58,6 @@ private struct NoteEditorView: View {
                 onError: { model.errorMessage = $0.localizedDescription }
             )
             .frame(minHeight: 120)
-            if model.claude.isOpen, !isTrashed { ClaudePanel(noteID: note.id) }
         }
         .onChange(of: model.noteAwaitingFocus, initial: true) { focusNewNote() }
         .onChange(of: note.id) { focusNewNote() }
@@ -99,10 +98,6 @@ private struct NoteEditorView: View {
             ) { model.isReading.toggle() }
                 .buttonStyle(IconButtonStyle())
                 .help(model.isReading ? "Edit the note (⌘R)" : "Reading view: no Markdown symbols, no accidental edits (⌘R)")
-                .disabled(isTrashed)
-            Button("Ask Claude", systemImage: "sparkles") { model.claude.isOpen ? model.closeClaude() : model.claude.open() }
-                .buttonStyle(IconButtonStyle())
-                .help("Ask Claude about this note (\(ShortcutSettings.shared[.askClaude]?.label ?? "no shortcut"))")
                 .disabled(isTrashed)
             Button("Note Info", systemImage: "info.circle") { isShowingInfo.toggle() }
                 .buttonStyle(IconButtonStyle())

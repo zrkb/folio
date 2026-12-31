@@ -276,6 +276,11 @@ struct MCPTests {
         withExtendedLifetime(listener) {}
     }
 
+    @Test func jsonKeepsItsShape() throws {
+        let text = #"{"a":[1,2.5,true,null,"x/y"],"b":{"c":"é"}}"#
+        #expect(String(decoding: try JSONValue(parsing: Data(text.utf8)).data(), as: UTF8.self) == text)
+    }
+
     @Test func setupTextsPointToTheApp() {
         let path = "/Users/me/It's here/Folio"
         #expect(NoteAccess.terminalCommand(executable: path) == #"claude mcp add --scope user folio -- '/Users/me/It'\''s here/Folio' --mcp"#)

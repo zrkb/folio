@@ -69,7 +69,7 @@ struct ContentView: View {
                 NoteListView().frame(width: listWidth)
                 Color(\.separator)
                     .frame(width: 1)
-                    .overlay { ResizeHandle(axis: .horizontal, size: $listWidth, range: Self.listWidths) }
+                    .overlay { ResizeHandle(size: $listWidth, range: Self.listWidths) }
                     .zIndex(1)
             }
             NoteDetailView()

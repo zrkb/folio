@@ -1,6 +1,6 @@
 import Foundation
 
-/// Any JSON. Lets blocks of the API go back exactly as they came, including the kinds this app knows nothing about.
+/// Any JSON, including the parts of a message or a settings file that this app knows nothing about.
 enum JSONValue: Equatable, Sendable {
     case null
     case bool(Bool)

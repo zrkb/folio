@@ -174,10 +174,10 @@ struct NoteTools {
         guard let tool = Tool(rawValue: name) else { throw Failure(message: "There is no tool called \(name).") }
         let access = access()
         guard access != .off else {
-            throw Failure(message: "Folio does not share its notes. The person can allow it in Folio › Settings › Claude.")
+            throw Failure(message: "Folio does not share its notes. The person can allow it in Folio › Settings › Apps.")
         }
         guard tool.access <= access else {
-            throw Failure(message: "This needs the access “\(tool.access.label)”. The person can give it in Folio › Settings › Claude.")
+            throw Failure(message: "This needs the access “\(tool.access.label)”. The person can give it in Folio › Settings › Apps.")
         }
         return tool
     }

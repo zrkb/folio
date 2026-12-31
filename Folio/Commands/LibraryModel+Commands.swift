@@ -15,9 +15,6 @@ extension LibraryModel {
         case .toggleReading: currentNote != nil && !isInTrash
         case .goBack: canGoBack
         case .goForward: canGoForward
-        case .useClaudeAnswer: usableAnswer != nil
-        case .askClaude: canAskClaude
-        case _ where command.claudeAction != nil: canAskClaude
         case .exportAll: !isLibraryEmpty
         default: true
         }
@@ -32,10 +29,6 @@ extension LibraryModel {
         case .copyAsMarkdown: copySelection(asMarkdown: true)
         case _ where command.tableAction != nil: command.tableAction.map { editor.perform($0) }
         case _ where command.editorAction != nil: command.editorAction.map { editor.perform($0) }
-        case .askClaude: toggleClaude()
-        case .useClaudeAnswer: usableAnswer.map { use($0, as: $0.destination) }
-        case _ where command.claudeAction != nil:
-            command.claudeAction.map { askClaude($0.title, action: $0) }
         case .newNote: createNote()
         case .newChecklist: createNote(withTask: true)
         case .newNotebook: isNamingNotebook = true

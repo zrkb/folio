@@ -38,12 +38,6 @@ struct CopiedText: Equatable {
         }
     }
 
-    /// A whole text instead of part of a note.
-    init(markdown: String) {
-        let units = Array(markdown.utf16)
-        self.init(0..<units.count, of: MarkdownLineParser.parse(units)[...], in: units)
-    }
-
     /// Code goes to a terminal, where the `$ ` that some commands are written with is an error.
     private static func withoutPrompts(_ code: String) -> String {
         code.replacing(/^\$ +(?=\S)/.anchorsMatchLineEndings(), with: "")

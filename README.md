@@ -2,7 +2,7 @@
 
 Personal notes app for macOS: notebooks, tags, checklists, images, full-text search, and a Markdown editor
 that hides its syntax while you read. SwiftUI + AppKit, no third-party dependencies, no account. Nothing leaves the Mac,
-except what you ask Claude about.
+unless you let another app read your notes.
 
 Requires macOS 26 and Xcode 26 or later.
 
@@ -59,20 +59,10 @@ Text colors and fonts have no Markdown equivalent and are not shown.
 *File › Export…* (⇧⌘E) writes PDF, Word, HTML, Markdown or plain text, as one file or one file per note.
 *Export All…* does it with the whole library, in one folder per notebook.
 
-## Claude
-
-⌥⌘J opens a panel under the note to ask about it, or about the selected text. The actions (summarize, translate, fix grammar…)
-are also in the *Claude* menu and in the command list. ⇧⌘J puts the answer in the note, and ⌘Z takes it out.
-
-- It needs your own API key from the [Claude Console](https://platform.claude.com/settings/keys), entered in
-  *Settings › Claude* and kept in the login keychain. Usage is billed to that account, not to a Claude subscription.
-- Only the note, or only the selected text, is sent, and only when you ask. Images and files are not.
-- Conversations are kept in memory until you quit.
-
 ## Folio in Claude, ChatGPT and other apps
 
 Folio speaks [MCP](https://modelcontextprotocol.io), so an agent can find, read, write and organize notes while you watch.
-It is off at first. In *Settings › Claude*, choose what they can do under *Access to notes*, and then connect them there:
+It is off at first. In *Settings › Apps*, choose what they can do under *Access to notes*, and then connect them there:
 
 - **Claude** and **ChatGPT and Codex** have a *Connect* button. Restart them after it.
 - **Claude Code** has a command to copy.
@@ -116,7 +106,6 @@ lists can be changed in *Settings › Shortcuts*.
 | ⌥⌘T ⌥⌘E ⇧⌘A | Table, code block, attachment |
 | ⌃⌘↑ ⌃⌘↓ | Move the line or the table row |
 | Tab ⇧Tab | Change list level, or move between cells |
-| ⌥⌘J ⇧⌘J | Ask Claude, put its answer in the note |
 | ⌘R | Reading view |
 | ⌃⌘S ⌃⌘L | Show or hide the sidebar, the note list |
 | ⌘+ ⌘- | Bigger or smaller text |

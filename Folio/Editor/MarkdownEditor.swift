@@ -8,9 +8,6 @@ final class EditorProxy {
     /// Whether the caret is in a table, so its commands make sense.
     fileprivate(set) var isInTable = false
 
-    /// How much text is selected. Views that depend on the selection follow this.
-    fileprivate(set) var selectedLength = 0
-
     @ObservationIgnored fileprivate(set) weak var textView: MarkdownTextView? {
         didSet {
             guard isWaitingForView, let textView else { return }
@@ -19,13 +16,6 @@ final class EditorProxy {
         }
     }
     @ObservationIgnored private var isWaitingForView = false
-
-    /// The selected text, even while another view has the keyboard.
-    var selection: (range: NSRange, text: String)? {
-        guard selectedLength > 0, let textView else { return nil }
-        let range = textView.selectedRange()
-        return range.length > 0 ? (range, textView.text(in: range.location..<NSMaxRange(range))) : nil
-    }
 
     /// Whether a character is half typed, such as an accent that waits for its letter.
     var isComposing: Bool { textView.map { ($0.tables.activeEditor ?? $0).hasMarkedText() } ?? false }
@@ -152,11 +142,7 @@ struct MarkdownEditor: NSViewRepresentable {
         }
 
         func textViewDidChangeSelection(_ notification: Notification) {
-            guard let textView = notification.object as? MarkdownTextView else { return }
-            textView.selectionDidChange()
-            let length = textView.selectedRange().length
-            guard parent.proxy.textView === textView, parent.proxy.selectedLength != length else { return }
-            parent.proxy.selectedLength = length
+            (notification.object as? MarkdownTextView)?.selectionDidChange()
         }
 
         func textView(

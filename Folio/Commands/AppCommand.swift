@@ -8,7 +8,6 @@ enum AppCommand: String, CaseIterable, Identifiable, Sendable {
         case go = "Go"
         case format = "Format"
         case table = "Table"
-        case claude = "Claude"
         case view = "View"
     }
 
@@ -32,9 +31,6 @@ enum AppCommand: String, CaseIterable, Identifiable, Sendable {
     case moveRowUp, moveRowDown, moveColumnLeft, moveColumnRight
     case alignLeft, alignCenter, alignRight, sortAscending, sortDescending
     case deleteRow, deleteColumn, deleteTable
-    // Claude. The second line has the same names as `ClaudeAction`.
-    case askClaude, useClaudeAnswer
-    case summarize, improveWriting, fixGrammar, shorten, translate, continueWriting, findTasks
     // View
     case toggleReading, toggleSidebar, toggleNoteList, toggleFormatBar, toggleSyntax, biggerText, smallerText
 
@@ -55,10 +51,6 @@ enum AppCommand: String, CaseIterable, Identifiable, Sendable {
 
         init(_ action: TableAction, shortcut: Shortcut? = nil) {
             self.init(title: action.title, systemImage: action.systemImage, group: .table, shortcut: shortcut)
-        }
-
-        init(_ action: ClaudeAction) {
-            self.init(title: action.title, systemImage: action.systemImage, group: .claude)
         }
     }
 
@@ -152,17 +144,6 @@ enum AppCommand: String, CaseIterable, Identifiable, Sendable {
         case .deleteColumn: .init(.deleteColumn)
         case .deleteTable: .init(.deleteTable)
 
-        case .askClaude: .init(title: "Ask Claude…", systemImage: "sparkles", group: .claude, shortcut: Shortcut("j", [.option, .command]))
-        case .useClaudeAnswer:
-            .init(title: "Put Answer in Note", systemImage: "text.insert", group: .claude, shortcut: Shortcut("j", [.shift, .command]))
-        case .summarize: .init(.summarize)
-        case .improveWriting: .init(.improveWriting)
-        case .fixGrammar: .init(.fixGrammar)
-        case .shorten: .init(.shorten)
-        case .translate: .init(.translate)
-        case .continueWriting: .init(.continueWriting)
-        case .findTasks: .init(.findTasks)
-
         case .toggleReading: .init(title: "Reading View", systemImage: "eye", group: .view, shortcut: Shortcut("r"))
         case .toggleSidebar:
             .init(title: "Show or Hide Sidebar", systemImage: "sidebar.left", group: .view, shortcut: Shortcut("s", [.control, .command]))
@@ -184,16 +165,11 @@ enum AppCommand: String, CaseIterable, Identifiable, Sendable {
         case .insertCodeBlock: "snippet"
         case .checklist: "todo task"
         case .insertAttachment: "image file picture"
-        case .askClaude: "ai assistant chat question"
-        case .improveWriting: "ai claude rewrite rephrase"
-        case .fixGrammar: "ai claude correct proofread"
-        case .summarize, .shorten, .translate, .continueWriting, .findTasks: "ai claude"
         default: ""
         }
     }
 
     var tableAction: TableAction? { TableAction(rawValue: rawValue) }
-    var claudeAction: ClaudeAction? { ClaudeAction(rawValue: rawValue) }
 
     /// Whether it changes the text of the note where the caret is.
     var isAboutText: Bool { tableAction != nil || (editorAction != nil && self != .copyAsMarkdown) }

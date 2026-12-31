@@ -1,29 +1,11 @@
 import SwiftUI
 
-struct ClaudeSettingsView: View {
-    @AppStorage(ClaudeSettings.modelKey) private var model = ClaudeSettings.defaultModel
-    @AppStorage(ClaudeSettings.effortKey) private var effort = ClaudeSettings.defaultEffort
-    @AppStorage(ClaudeSettings.languageKey) private var language = ClaudeSettings.defaultLanguage()
-    @AppStorage(ClaudeSettings.instructionsKey) private var instructions = ""
+/// What other apps can do with the notes, and which ones are connected.
+struct AgentSettingsView: View {
     @AppStorage(NoteAccess.key) private var access = NoteAccess.off
 
     var body: some View {
         Form {
-            Section("Claude in Folio") {
-                ClaudeKeyForm()
-                Picker("Model", selection: $model) {
-                    ForEach(ClaudeModel.allCases) { Text("\($0.label), \($0.hint)").tag($0) }
-                }
-                Picker("Thinking", selection: $effort) {
-                    ForEach(ClaudeEffort.allCases) { Text($0.label).tag($0) }
-                }
-                Picker("Translate to", selection: $language) {
-                    ForEach(ClaudeSettings.languages, id: \.self) { Text($0).tag($0) }
-                }
-                TextField(
-                    "Instructions", text: $instructions, prompt: Text("Optional. For example: keep answers short."), axis: .vertical)
-                    .lineLimit(1...4)
-            }
             Section {
                 Picker("Access to notes", selection: $access) {
                     ForEach(NoteAccess.allCases) { Text($0.label).tag($0) }

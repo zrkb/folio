@@ -6,7 +6,7 @@ struct SettingsView: View {
             Tab("General", systemImage: "gearshape") { GeneralSettings() }
             Tab("Appearance", systemImage: "paintpalette") { AppearanceSettings() }
             Tab("Shortcuts", systemImage: "keyboard") { ShortcutSettingsView() }
-            Tab("Claude", systemImage: "sparkles") { ClaudeSettingsView() }
+            Tab("Apps", systemImage: "app.connected.to.app.below.fill") { AgentSettingsView() }
             Tab("Library", systemImage: "books.vertical") { LibrarySettings() }
         }
         .frame(width: 520)

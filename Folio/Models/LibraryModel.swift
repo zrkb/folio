@@ -32,7 +32,6 @@ final class LibraryModel {
     let location: LibraryLocation
     @ObservationIgnored let images: ImageCache
     @ObservationIgnored let editor = EditorProxy()
-    @ObservationIgnored let claude: ClaudeAssistant
     @ObservationIgnored let backups: BackupManager
     /// Set while many notes are being exported.
     private(set) var exportProgress: ExportProgress?
@@ -112,9 +111,8 @@ final class LibraryModel {
     @ObservationIgnored private var isTypingStepOpen = false
     @ObservationIgnored private var saveTask: Task<Void, Never>?
 
-    init(location: LibraryLocation, defaults: UserDefaults = .standard, claude: ClaudeAssistant? = nil) throws {
+    init(location: LibraryLocation, defaults: UserDefaults = .standard) throws {
         self.defaults = defaults
-        self.claude = claude ?? ClaudeAssistant(defaults: defaults)
         try location.prepare()
         self.location = location
         images = ImageCache(store: AttachmentStore(folder: location.attachments))
@@ -288,23 +286,6 @@ final class LibraryModel {
         contentDidChange()
     }
 
-    /// Changes part of the open note from outside the editor, counting from the start of the title, and shows it there.
-    func replaceText(in range: Range<Int>, with text: String, named name: String, isSelected: Bool) {
-        guard let note = currentNote else { return }
-        var document = NoteContent(note).document
-        document.replaceSubrange(range, with: Array(text.utf16))
-        let parts = String(decoding: document, as: UTF16.self).split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false)
-        record(HistoryStep(
-            change: .setContent(NoteContent(note)), name: name, noteIDs: [note.id], place: place,
-            selection: editor.selection?.range ?? NSRange(location: range.lowerBound, length: 0)))
-        currentNote?.title = String(parts[0])
-        currentNote?.body = parts.count > 1 ? String(parts[1]) : ""
-        contentDidChange()
-        let inserted = NSRange(location: range.lowerBound, length: text.utf16.count)
-        restoredEdit = RestoredEdit(
-            noteID: note.id, selection: isSelected ? inserted : NSRange(location: NSMaxRange(inserted), length: 0), changed: inserted)
-    }
-
     private func contentDidChange() {
         currentNote?.updatedAt = .now
         hasUnsavedChanges = true
@@ -390,11 +371,6 @@ final class LibraryModel {
             if title.isEmpty { untouchedNote = UntouchedNote(note: note) }
             record(HistoryStep(change: .removeNotes([note.id]), name: "New Note", noteIDs: [note.id], place: place))
         }
-    }
-
-    /// Adds a note that is already written, and opens it.
-    func createNote(title: String, body: String, notebookID: String?) {
-        if let id = addNote(title: title, body: body, notebookID: notebookID) { open(id) }
     }
 
     /// Adds a note that is already written, without going to it.
